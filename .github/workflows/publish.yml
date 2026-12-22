@@ -42,3 +42,16 @@ jobs:
                   npm publish --provenance --access public --registry https://npm.pkg.github.com
               env:
                   NODE_AUTH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+    github-release:
+        needs: [publish-npm, publish-github-packages]
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v7
+            # Uses this version's changelog entry as the release notes
+            - run: |
+                  awk -v heading="## [$GITHUB_REF_NAME]" '/^## |^\[/ { found = index($0, heading) == 1; next } found' CHANGELOG.md > notes.md
+                  gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --generate-notes --verify-tag
+              env:
+                  GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
