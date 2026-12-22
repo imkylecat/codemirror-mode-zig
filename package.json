@@ -3,14 +3,20 @@
     "version": "1.1.0",
     "description": "Zig syntax highlighting and indentation for CodeMirror 5",
     "main": "dist/index.js",
-    "types": "src/index.d.ts",
+    "types": "dist/index.d.ts",
+    "unpkg": "dist/browser.js",
+    "jsdelivr": "dist/browser.js",
     "keywords": [
         "zig",
         "npm",
         "codemirror"
     ],
     "scripts": {
-        "build": "bun build src/index.js --outfile dist/index.js --format=cjs --external codemirror --minify",
+        "build": "bun run build:cjs && bun run build:browser && bun run build:types",
+        "build:cjs": "bun build src/index.ts --outfile dist/index.js --format=cjs --external codemirror --minify",
+        "build:browser": "bun build src/browser.ts --outfile dist/browser.js --format=iife --minify",
+        "build:types": "tsc -p tsconfig.build.json",
+        "typecheck": "tsc",
         "test": "bun test",
         "format": "oxfmt",
         "format:check": "oxfmt --check",
@@ -20,8 +26,11 @@
         "codemirror": "^5.0.0"
     },
     "devDependencies": {
+        "@types/bun": "^1.5.0",
+        "@types/codemirror": "^5.60.18",
         "codemirror": "^5.65.20",
-        "oxfmt": "^0.84.0"
+        "oxfmt": "^0.84.0",
+        "typescript": "^7.1.2"
     },
     "repository": {
         "type": "git",
@@ -34,8 +43,9 @@
     },
     "homepage": "https://github.com/imkylecat/codemirror-mode-zig#readme",
     "files": [
-        "dist",
-        "src/index.d.ts",
+        "dist/index.js",
+        "dist/index.d.ts",
+        "dist/browser.js",
         "README.md",
         "LICENSE"
     ]

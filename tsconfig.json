@@ -1,0 +1,18 @@
+{
+    "compilerOptions": {
+        "target": "ES2020",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "lib": ["ES2020", "DOM"],
+        "types": ["bun", "codemirror"],
+        "esModuleInterop": true,
+        "strict": true,
+        "noUncheckedIndexedAccess": true,
+        "noImplicitReturns": true,
+        "verbatimModuleSyntax": true,
+        "allowUmdGlobalAccess": true,
+        "skipLibCheck": true,
+        "noEmit": true
+    },
+    "include": ["src", "test"]
+}

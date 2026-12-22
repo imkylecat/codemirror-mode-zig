@@ -22,11 +22,11 @@ CodeMirror.fromTextArea(document.getElementById("code"), {
 });
 ```
 
-`require("codemirror-mode-zig")`, AMD loaders and plain `<script>` tags work too. With script tags, load CodeMirror first:
+`require("codemirror-mode-zig")` works too. For plain `<script>` tags there is a separate browser build, which needs CodeMirror to be loaded first:
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5/lib/codemirror.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/codemirror-mode-zig"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror-mode-zig/dist/browser.js"></script>
 ```
 
 The mode also works with the `matchbrackets`, `closebrackets`, `comment`, `brace-fold` and `show-hint` addons.
@@ -55,13 +55,14 @@ These are standard CodeMirror styles, so existing themes work. Each one becomes 
 
 ## Development
 
-This project uses [Bun](https://bun.sh). The source is in `src`, and the published build in `dist` is generated from it.
+This project uses [Bun](https://bun.sh) and TypeScript. The source is in `src`, and the published files in `dist` are generated from it: `index.js` (CommonJS) and `browser.js` (for `<script>` tags).
 
 ```sh
 bun install
+bun run typecheck
 bun run test
-bun run build  # Minified CommonJS build in dist
-bun run format # Format with oxfmt
+bun run build
+bun run format # Uses oxfmt
 ```
 
-Open `index.html` in a browser for a demo.
+For a demo, run the build and open `index.html` in a browser.

@@ -1,22 +1,21 @@
-"use strict";
+import { test } from "bun:test";
+import assert from "node:assert/strict";
+// The regular build of CodeMirror needs a DOM, this one does not.
+import CodeMirror from "codemirror/addon/runmode/runmode.node.js";
+import { registerZigMode } from "../src/mode";
 
-const { test } = require("bun:test");
-const assert = require("node:assert/strict");
-
-// Also stands in for require("codemirror"), which needs a DOM.
-const CodeMirror = require("codemirror/addon/runmode/runmode.node.js");
-require("../src/index.js");
+registerZigMode(CodeMirror);
 
 // Lists tokens as "text:style", leaving out whitespace.
-function tokens(code) {
-    const out = [];
+function tokens(code: string): string[] {
+    const out: string[] = [];
     CodeMirror.runMode(code, "zig", (text, style) => {
         if (text.trim()) out.push(style ? `${text}:${style}` : text);
     });
     return out;
 }
 
-function styleOf(code, text) {
+function styleOf(code: string, text: string): string | null {
     const found = tokens(code).find(
         (t) => t === text || t.startsWith(text + ":"),
     );
@@ -24,18 +23,20 @@ function styleOf(code, text) {
     return found.slice(text.length + 1) || null;
 }
 
-function styles(cases) {
+function styles(cases: [code: string, text: string, style: string][]) {
     for (const [code, text, style] of cases)
         assert.equal(styleOf(code, text), style, `${text} in ${code}`);
 }
 
 // Strips all indentation, reindents every line and expects the original back.
-function indents(code) {
+function indents(code: string) {
     const mode = CodeMirror.getMode({ indentUnit: 4 }, "zig");
     const state = CodeMirror.startState(mode);
     const result = code.split("\n").map((original) => {
         const text = original.trim();
-        const line = text ? " ".repeat(mode.indent(state, text)) + text : "";
+        const line = text
+            ? " ".repeat(mode.indent(state, text, text)) + text
+            : "";
         const stream = new CodeMirror.StringStream(line, 4);
         while (!stream.eol()) {
             mode.token(stream, state);
