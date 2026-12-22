@@ -12,13 +12,13 @@ jobs:
             contents: read
             id-token: write
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
             - uses: oven-sh/setup-bun@v2
             - run: bun install --frozen-lockfile
             - run: bun run build
             - uses: actions/setup-node@v7
               with:
-                  node-version: 24
+                  node-version: 26
                   registry-url: "https://registry.npmjs.org"
             # Uses npm trusted publishing (OIDC), which also adds provenance
             - run: npm publish
@@ -29,14 +29,13 @@ jobs:
             id-token: write
             packages: write
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
             - uses: oven-sh/setup-bun@v2
             - run: bun install --frozen-lockfile
             - run: bun run build
-            - uses: actions/setup-node@v4
+            - uses: actions/setup-node@v7
               with:
-                  node-version: 20
-                  always-auth: true
+                  node-version: 26
                   registry-url: "https://npm.pkg.github.com"
             - run: |
                   npm pkg set name="@imkylecat/codemirror-mode-zig"
