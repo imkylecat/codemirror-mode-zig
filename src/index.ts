@@ -35,13 +35,6 @@ interface Context {
     readonly prev: Context | null;
 }
 
-interface ZigMode extends CodeMirror.Mode<State> {
-    startState: (basecol?: number) => State;
-    electricInput: RegExp;
-    closeBrackets: string;
-    fold: string;
-}
-
 interface State {
     last: string;
     context: Context;
@@ -49,7 +42,13 @@ interface State {
     quote: string | null;
 }
 
-const ATOMS = new Set("true false null undefined".split(" "));
+interface ZigMode extends CodeMirror.Mode<State> {
+    startState: (basecol?: number) => State;
+    electricInput: RegExp;
+    closeBrackets: string;
+    fold: string;
+}
+
 const KEYWORDS = new Set(
     (
         "addrspace align allowzero and anyframe asm async await break callconv " +
@@ -59,6 +58,7 @@ const KEYWORDS = new Set(
         "threadlocal try union unreachable usingnamespace var volatile while"
     ).split(" "),
 );
+const ATOMS = new Set("true false null undefined".split(" "));
 const TYPES = new Set(
     (
         "isize usize f16 f32 f64 f80 f128 c_char c_short c_ushort c_int c_uint " +
