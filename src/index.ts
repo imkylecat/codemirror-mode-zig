@@ -107,7 +107,6 @@ CodeMirror.defineMode("zig", (config): ZigMode => ({
     }),
 
     token(stream, state): Style {
-        if (stream.sol()) state.capture = false;
         if (state.quote) return tokenString(stream, state);
         if (stream.eatSpace()) return null;
 
