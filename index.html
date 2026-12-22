@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>CodeMirror Zig Demo</title>
+        <title>CodeMirror Mode Zig Demo</title>
         <link
             rel="stylesheet"
             href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/codemirror.min.css"
@@ -94,20 +94,16 @@ test "parse rejects letters" {
 }
 </textarea>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/codemirror.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/addon/edit/matchbrackets.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/addon/edit/closebrackets.min.js"></script>
-        <script src="./dist/browser.js"></script>
         <script>
-            var editor = CodeMirror.fromTextArea(
-                document.getElementById("code"),
-                {
-                    lineNumbers: true,
-                    mode: "zig",
-                    indentUnit: 4,
-                    matchBrackets: true,
-                    autoCloseBrackets: true,
-                },
-            );
+            window.require = () => CodeMirror;
+        </script>
+        <script src="./dist/index.js"></script>
+        <script>
+            CodeMirror.fromTextArea(document.getElementById("code"), {
+                lineNumbers: true,
+                mode: "zig",
+                indentUnit: 4,
+            });
         </script>
     </body>
 </html>

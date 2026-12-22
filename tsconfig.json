@@ -1,18 +1,14 @@
 {
     "compilerOptions": {
-        "target": "ES2020",
-        "module": "ESNext",
-        "moduleResolution": "bundler",
-        "lib": ["ES2020", "DOM"],
-        "types": ["bun", "codemirror"],
-        "esModuleInterop": true,
+        "target": "ES2022",
+        "lib": ["ES2022", "DOM"],
+        "module": "Preserve",
         "strict": true,
-        "noUncheckedIndexedAccess": true,
-        "noImplicitReturns": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
         "verbatimModuleSyntax": true,
-        "allowUmdGlobalAccess": true,
         "skipLibCheck": true,
         "noEmit": true
     },
-    "include": ["src", "test"]
+    "include": ["src"]
 }
