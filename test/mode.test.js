@@ -18,7 +18,7 @@ function tokens(code) {
 
 function styleOf(code, text) {
     const found = tokens(code).find(
-        (t) => t === text || t.startsWith(text + ":")
+        (t) => t === text || t.startsWith(text + ":"),
     );
     assert.ok(found, `no token ${text} in ${code}`);
     return found.slice(text.length + 1) || null;
@@ -49,8 +49,17 @@ function indents(code) {
 
 test("numbers", () => {
     for (const n of [
-        "0", "42", "1_000_000", "0xFF_ff", "0o755", "0b1010_0101", "3.14",
-        "1e10", "1.5e-3", "0x1.8p3", "0x10p-2",
+        "0",
+        "42",
+        "1_000_000",
+        "0xFF_ff",
+        "0o755",
+        "0b1010_0101",
+        "3.14",
+        "1e10",
+        "1.5e-3",
+        "0x1.8p3",
+        "0x10p-2",
     ])
         assert.deepEqual(tokens(n), [`${n}:number`]);
     for (const n of ["0b12", "0o8", "0xZZ", "12abc"])
@@ -64,13 +73,19 @@ test("ranges are not floats", () => {
 
 test("strings and escapes", () => {
     assert.deepEqual(tokens('"a\\n\\x41\\u{1F600}b"'), [
-        '"a:string', "\\n:string-2", "\\x41:string-2", "\\u{1F600}:string-2",
+        '"a:string',
+        "\\n:string-2",
+        "\\x41:string-2",
+        "\\u{1F600}:string-2",
         'b":string',
     ]);
     assert.deepEqual(tokens("'\\''"), ["':string", "\\':string-2", "':string"]);
     assert.equal(styleOf('"\\q"', "\\q"), "string error");
     assert.deepEqual(tokens('"\\\\" x'), [
-        '":string', "\\\\:string-2", '":string', "x:variable",
+        '":string',
+        "\\\\:string-2",
+        '":string',
+        "x:variable",
     ]);
 });
 
@@ -81,7 +96,10 @@ test("unclosed strings end with their line", () => {
 
 test("multiline strings", () => {
     assert.deepEqual(tokens('const s =\n    \\\\if "x" // isn\'t\n;'), [
-        "const:keyword", "s:def", "=:operator", '\\\\if "x" // isn\'t:string',
+        "const:keyword",
+        "s:def",
+        "=:operator",
+        '\\\\if "x" // isn\'t:string',
         ";",
     ]);
 });
@@ -96,12 +114,43 @@ test("comments", () => {
 
 test("operators", () => {
     for (const op of [
-        "+", "+=", "+%", "+%=", "+|", "+|=", "-%", "-|=", "*%", "*|", "**",
-        "++", "||", "<<", "<<=", "<<|", "<<|=", ">>", ">>=", "==", "!=", "<=",
-        ">=", "=>", "->", "&", "^=", "~", "?", "!", "/", "%",
+        "+",
+        "+=",
+        "+%",
+        "+%=",
+        "+|",
+        "+|=",
+        "-%",
+        "-|=",
+        "*%",
+        "*|",
+        "**",
+        "++",
+        "||",
+        "<<",
+        "<<=",
+        "<<|",
+        "<<|=",
+        ">>",
+        ">>=",
+        "==",
+        "!=",
+        "<=",
+        ">=",
+        "=>",
+        "->",
+        "&",
+        "^=",
+        "~",
+        "?",
+        "!",
+        "/",
+        "%",
     ])
         assert.deepEqual(tokens(`a ${op} b`), [
-            "a:variable", `${op}:operator`, "b:variable",
+            "a:variable",
+            `${op}:operator`,
+            "b:variable",
         ]);
     assert.equal(styleOf("p.*", ".*"), "operator");
     assert.equal(styleOf("p.?", ".?"), "operator");
@@ -109,8 +158,22 @@ test("operators", () => {
 
 test("types", () => {
     for (const t of [
-        "u8", "i32", "u7", "u0", "i65535", "usize", "f80", "c_int", "c_ushort",
-        "bool", "void", "anytype", "anyopaque", "type", "Allocator", "T",
+        "u8",
+        "i32",
+        "u7",
+        "u0",
+        "i65535",
+        "usize",
+        "f80",
+        "c_int",
+        "c_ushort",
+        "bool",
+        "void",
+        "anytype",
+        "anyopaque",
+        "type",
+        "Allocator",
+        "T",
     ])
         styles([[`x = ${t};`, t, "type"]]);
     for (const t of ["u08", "u", "i123456", "SDL_INIT", "ABC", "foo"])

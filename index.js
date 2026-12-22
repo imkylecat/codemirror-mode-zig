@@ -26,7 +26,7 @@
             "error export extern fn for if inline linksection noalias noinline " +
             "nosuspend opaque or orelse packed pub resume return struct " +
             "suspend switch test threadlocal try union unreachable " +
-            "usingnamespace var volatile while"
+            "usingnamespace var volatile while",
     );
 
     var atoms = wordSet("true false null undefined");
@@ -36,7 +36,7 @@
         "isize usize f16 f32 f64 f80 f128 c_char c_short c_ushort c_int " +
             "c_uint c_long c_ulong c_longlong c_ulonglong c_longdouble bool " +
             "void noreturn type anyerror anyopaque anytype comptime_int " +
-            "comptime_float"
+            "comptime_float",
     );
     var sizedInt = /^[iu](?:0|[1-9]\d{0,4})$/;
 
@@ -305,10 +305,7 @@
                 var context = state.context;
                 var first = textAfter.charAt(0);
                 // zig fmt also dedents a comma that follows a multiline string.
-                if (
-                    context &&
-                    (first == closing[context.open] || first == ",")
-                )
+                if (context && (first == closing[context.open] || first == ","))
                     return context.indented;
 
                 var indent = context ? context.indented + config.indentUnit : 0;
@@ -335,8 +332,8 @@
         Object.keys(keywords).concat(
             Object.keys(atoms),
             Object.keys(types),
-            "i8 i16 i32 i64 i128 u8 u16 u32 u64 u128".split(" ")
-        )
+            "i8 i16 i32 i64 i128 u8 u16 u32 u64 u128".split(" "),
+        ),
     );
 
     CodeMirror.defineMIME("text/x-zig", "zig");

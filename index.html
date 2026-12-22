@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
@@ -92,8 +92,7 @@ pub fn main() !void {
 test "parse rejects letters" {
     try std.testing.expectError(error.InvalidDigit, parse(u8, "1x"));
 }
-</textarea
-        >
+</textarea>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/codemirror.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/addon/edit/matchbrackets.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/addon/edit/closebrackets.min.js"></script>
@@ -107,7 +106,7 @@ test "parse rejects letters" {
                     indentUnit: 4,
                     matchBrackets: true,
                     autoCloseBrackets: true,
-                }
+                },
             );
         </script>
     </body>

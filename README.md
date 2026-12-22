@@ -35,23 +35,23 @@ The mode also works with the `matchbrackets`, `closebrackets`, `comment`, `brace
 
 These are standard CodeMirror styles, so existing themes work. Each one becomes a `cm-` class, such as `cm-keyword`.
 
-| Style         | Used for                                                                  |
-| ------------- | ------------------------------------------------------------------------- |
-| `keyword`     | `const`, `fn`, `comptime`, ...                                            |
-| `atom`        | `true`, `false`, `null`, `undefined`                                      |
-| `type`        | Primitive types, integers of any width (`u7`), and `TitleCase` names      |
-| `def`         | Declared constants, variables, functions, parameters and captures         |
-| `property`    | Fields, enum members, error names and `.literals`                         |
-| `variable`    | Other identifiers, including `@"quoted"` ones                             |
-| `builtin`     | `@import`, `@intCast`, ...                                                |
-| `number`      | Integers and floats                                                       |
-| `string`      | Strings, character literals and `\\` multiline strings                    |
-| `string-2`    | Escape sequences                                                          |
-| `comment`     | Comments. Doc comments (`///` and `//!`) also get `doc`                   |
-| `tag`         | Labels                                                                    |
-| `operator`    | Operators                                                                 |
-| `bracket`     | `()`, `[]` and `{}`                                                       |
-| `error`       | Malformed numbers, unknown escapes and characters that Zig does not allow |
+| Style      | Used for                                                                  |
+| ---------- | ------------------------------------------------------------------------- |
+| `keyword`  | `const`, `fn`, `comptime`, ...                                            |
+| `atom`     | `true`, `false`, `null`, `undefined`                                      |
+| `type`     | Primitive types, integers of any width (`u7`), and `TitleCase` names      |
+| `def`      | Declared constants, variables, functions, parameters and captures         |
+| `property` | Fields, enum members, error names and `.literals`                         |
+| `variable` | Other identifiers, including `@"quoted"` ones                             |
+| `builtin`  | `@import`, `@intCast`, ...                                                |
+| `number`   | Integers and floats                                                       |
+| `string`   | Strings, character literals and `\\` multiline strings                    |
+| `string-2` | Escape sequences                                                          |
+| `comment`  | Comments. Doc comments (`///` and `//!`) also get `doc`                   |
+| `tag`      | Labels                                                                    |
+| `operator` | Operators                                                                 |
+| `bracket`  | `()`, `[]` and `{}`                                                       |
+| `error`    | Malformed numbers, unknown escapes and characters that Zig does not allow |
 
 ## Development
 
