@@ -35,6 +35,13 @@ interface Context {
     readonly prev: Context | null;
 }
 
+interface ZigMode extends CodeMirror.Mode<State> {
+    startState: (basecol?: number) => State;
+    electricInput: RegExp;
+    closeBrackets: string;
+    fold: string;
+}
+
 interface State {
     last: string;
     context: Context;
@@ -42,12 +49,7 @@ interface State {
     quote: string | null;
 }
 
-interface ZigMode extends CodeMirror.Mode<State> {
-    electricInput: RegExp;
-    closeBrackets: string;
-    fold: string;
-}
-
+const ATOMS = new Set("true false null undefined".split(" "));
 const KEYWORDS = new Set(
     (
         "addrspace align allowzero and anyframe asm async await break callconv " +
@@ -57,7 +59,6 @@ const KEYWORDS = new Set(
         "threadlocal try union unreachable usingnamespace var volatile while"
     ).split(" "),
 );
-const ATOMS = new Set("true false null undefined".split(" "));
 const TYPES = new Set(
     (
         "isize usize f16 f32 f64 f80 f128 c_char c_short c_ushort c_int c_uint " +
@@ -65,7 +66,7 @@ const TYPES = new Set(
         "type anyerror anyopaque anytype comptime_int comptime_float"
     ).split(" "),
 );
-const TYPE_NAME = /^[A-Z](?:[A-Za-z0-9]*[a-z][A-Za-z0-9]*)?$/;
+const TYPE_NAME = /^[A-Z](?:[a-zA-Z0-9]*[a-z][a-zA-Z0-9]*)?$/;
 const FIELD_AHEAD = /^\s*:/;
 
 function tokenString(stream: StringStream, state: State): Style {
@@ -90,267 +91,257 @@ function tokenString(stream: StringStream, state: State): Style {
     return style;
 }
 
-CodeMirror.defineMode("zig", (config): ZigMode => {
-    const indentUnit = config.indentUnit || 4;
+CodeMirror.defineMode("zig", (config): ZigMode => ({
+    startState: (basecol = 0) => ({
+        last: ";",
+        context: {
+            close: null,
+            role: "struct",
+            indented: basecol,
+            vars: [],
+            visible: [],
+            prev: null,
+        },
+        capture: false,
+        quote: null,
+    }),
 
-    return {
-        startState: () => ({
-            last: ";",
-            context: {
-                close: null,
-                role: "struct",
-                indented: 0,
-                vars: [],
-                visible: [],
-                prev: null,
-            },
-            capture: false,
-            quote: null,
-        }),
+    token(stream, state): Style {
+        if (stream.sol()) state.capture = false;
+        if (state.quote) return tokenString(stream, state);
+        if (stream.eatSpace()) return null;
 
-        token(stream, state): Style {
-            if (stream.sol()) state.capture = false;
-            if (state.quote) return tokenString(stream, state);
-            if (stream.eatSpace()) return null;
+        if (stream.match(/^\/\/(?:!|\/(?!\/))/)) {
+            stream.skipToEnd();
+            return "comment doc";
+        }
+        if (stream.match("//")) {
+            stream.skipToEnd();
+            return "comment";
+        }
+        if (stream.match("\\\\")) {
+            stream.skipToEnd();
+            state.last = "value";
+            return "string";
+        }
 
-            if (stream.match(/^\/\/(?:!|\/(?!\/))/)) {
-                stream.skipToEnd();
-                return "comment doc";
+        const { last, context } = state;
+
+        if (stream.match(/^(?:@"(?:[^"\\]|\\.)*"?|[a-zA-Z_]\w*)/)) {
+            const word = stream.current();
+
+            if (KEYWORDS.has(word)) {
+                if (
+                    word === "var" ||
+                    (word === "const" &&
+                        !/^(?:\*\*?|[\])]|allowzero|volatile)$/.test(last))
+                )
+                    state.last = "declaration";
+                else if (/^(?:enum|union|opaque|error)$/.test(word))
+                    state.last = "container";
+                else state.last = word;
+                return "keyword";
             }
-            if (stream.match("//")) {
-                stream.skipToEnd();
-                return "comment";
+
+            state.last = "ident";
+            if (state.capture) {
+                state.context = {
+                    ...context,
+                    visible: [...context.visible, word],
+                };
+                return "def";
             }
-            if (stream.match("\\\\")) {
-                stream.skipToEnd();
-                state.last = "value";
-                return "string";
+            if (last === "fn") {
+                state.last = "functionName";
+                return "def";
             }
-
-            const { last, context } = state;
-
-            if (stream.match(/^(?:@"(?:[^"\\]|\\.)*"?|[A-Za-z_]\w*)/)) {
-                const word = stream.current();
-
-                if (KEYWORDS.has(word)) {
-                    if (
-                        word === "var" ||
-                        (word === "const" &&
-                            !/^(?:\*\*?|[\])]|allowzero|volatile)$/.test(last))
-                    )
-                        state.last = "declaration";
-                    else if (/^(?:enum|union|opaque|error)$/.test(word))
-                        state.last = "container";
-                    else state.last = word;
-                    return "keyword";
-                }
-
-                state.last = "ident";
-                if (state.capture) {
+            if (last === "test") return "def";
+            if (
+                last === "declaration" ||
+                (context.role === "params" && stream.match(FIELD_AHEAD, false))
+            ) {
+                if (context.role === "block" || context.role === "params")
                     state.context = {
                         ...context,
+                        vars: [...context.vars, word],
                         visible: [...context.visible, word],
                     };
-                    return "def";
-                }
-                if (last === "fn") {
-                    state.last = "functionName";
-                    return "def";
-                }
-                if (last === "test") return "def";
-                if (
-                    last === "declaration" ||
-                    (context.role === "params" &&
-                        stream.match(FIELD_AHEAD, false))
-                ) {
-                    if (context.role === "block" || context.role === "params")
-                        state.context = {
-                            ...context,
-                            vars: [...context.vars, word],
-                            visible: [...context.visible, word],
-                        };
-                    return "def";
-                }
-                if (last === "literalDot") return "property";
-                if (last === "memberDot")
-                    return TYPE_NAME.test(word) ? "type" : "property";
-                if (last === "labelColon") {
-                    state.last = "label";
-                    return "tag";
-                }
-                if (
-                    stream.match(
-                        /^\s*:\s*(?:\{|(?:inline|while|for|switch)\b)/,
-                        false,
-                    )
-                )
-                    return "tag";
-                if (
-                    /^(?:[{},;]|comptime)$/.test(last) &&
-                    (context.role === "container" ||
-                        (context.role === "struct" &&
-                            stream.match(FIELD_AHEAD, false)))
-                )
-                    return "property";
-                if (ATOMS.has(word)) return "atom";
-                if (
-                    TYPES.has(word) ||
-                    TYPE_NAME.test(word) ||
-                    /^[iu](?:0|[1-9]\d{0,4})$/.test(word)
-                )
-                    return "type";
-                return word !== "_" && context.visible.includes(word)
-                    ? "variable-2"
-                    : "variable";
+                return "def";
             }
-
-            if (stream.match(/^@\w*/)) {
-                state.last = "ident";
-                return "builtin";
-            }
-
-            if (
-                stream.match(
-                    /^(?:0x[\da-fA-F][\da-fA-F_]*(?:\.[\da-fA-F][\da-fA-F_]*)?(?:[pP][+-]?\d[\d_]*)?|0o[0-7][0-7_]*|0b[01][01_]*|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d[\d_]*)?)(?!\w|\.\d)/,
-                )
-            ) {
-                state.last = "value";
-                return "number";
-            }
-            if (stream.match(/^\d\w*/)) {
-                state.last = "value";
-                return "error";
-            }
-
-            if (
-                state.capture
-                    ? stream.eat("|")
-                    : /^(?:condition|else|catch|errdefer|=>)$/.test(last) &&
-                      stream.match(
-                          /^\|(?=\s*\*?\s*[A-Za-z_]\w*\s*(?:,\s*\*?\s*[A-Za-z_]\w*\s*)*,?\s*\|(?!\|))/,
-                      )
-            ) {
-                state.capture = !state.capture;
-                state.last = "|";
-                return "operator";
-            }
-
-            if (stream.match(/^\.[*?]/)) {
-                state.last = "value";
-                return "operator";
+            if (last === "literalDot") return "property";
+            if (last === "memberDot")
+                return TYPE_NAME.test(word) ? "type" : "property";
+            if (last === "labelColon") {
+                state.last = "label";
+                return "tag";
             }
             if (
                 stream.match(
-                    /^(?:<<\|=|<<=|<<\||<<|>>=|>>|[+\-*][%|]=|[+\-*][%|]|\.\.\.|\.\.|\*\*|\+\+|\|\||->|=>|[=!<>+\-*/%&|^]=|[=!<>+\-*/%&|^~?])/,
+                    /^\s*:\s*(?:\{|(?:inline|while|for|switch)\b)/,
+                    false,
                 )
-            ) {
-                state.last = stream.current();
-                return "operator";
-            }
-
-            const ch = stream.next();
-            switch (ch) {
-                case '"':
-                case "'":
-                    state.quote = ch;
-                    return tokenString(stream, state);
-
-                case "(":
-                case "[":
-                case "{": {
-                    let role: Context["role"] = null;
-                    if (last === "struct" || last === "container") role = last;
-                    else if (ch === "{" && last !== "literalDot")
-                        role = "block";
-                    else if (ch === "(" && /^(?:fn|functionName)$/.test(last))
-                        role = "params";
-                    else if (
-                        ch === "(" &&
-                        /^(?:if|while|for|switch)$/.test(last)
-                    )
-                        role = "condition";
-                    state.context = {
-                        close: ch === "(" ? ")" : ch === "[" ? "]" : "}",
-                        role,
-                        indented: stream.indentation(),
-                        vars: context.visible,
-                        visible: context.visible,
-                        prev:
-                            role === "block"
-                                ? { ...context, visible: context.vars }
-                                : context,
-                    };
-                    state.last = ch;
-                    return null;
-                }
-
-                case ")":
-                case "]":
-                case "}": {
-                    let opener = context;
-                    while (opener.prev && opener.close !== ch)
-                        opener = opener.prev;
-                    if (!opener.prev) return null;
-                    state.context =
-                        opener.role === "params"
-                            ? { ...opener.prev, visible: opener.vars }
-                            : opener.prev;
-                    state.last =
-                        ch === ")" && opener.role && opener.role !== "params"
-                            ? opener.role
-                            : ch;
-                    return null;
-                }
-
-                case ".":
-                    state.last = /^(?:ident|value|[)\]}])$/.test(last)
-                        ? "memberDot"
-                        : "literalDot";
-                    return null;
-
-                case ":":
-                    state.last = /^(?:break|continue)$/.test(last)
-                        ? "labelColon"
-                        : ch;
-                    return null;
-
-                case ",":
-                case ";":
-                    if (!state.capture)
-                        state.context = { ...context, visible: context.vars };
-                    state.last = ch;
-                    return null;
-
-                default:
-                    return "error";
-            }
-        },
-
-        indent({ context, last }, textAfter) {
-            if (
-                context.close &&
-                (textAfter.startsWith(context.close) ||
-                    textAfter.startsWith(","))
             )
-                return context.indented;
-            return (
-                context.indented +
-                (context.close ? indentUnit : 0) +
-                (context.close !== ")" &&
-                context.close !== "]" &&
-                !/^[;{},]$/.test(last) &&
-                !/^(?:[;{)\]}]|else\b)/.test(textAfter)
-                    ? indentUnit
-                    : 0)
-            );
-        },
+                return "tag";
+            if (
+                /^(?:[{},;]|comptime)$/.test(last) &&
+                (context.role === "container" ||
+                    (context.role === "struct" &&
+                        stream.match(FIELD_AHEAD, false)))
+            )
+                return "property";
+            if (ATOMS.has(word)) return "atom";
+            if (
+                TYPES.has(word) ||
+                TYPE_NAME.test(word) ||
+                /^[iu](?:0|[1-9]\d{0,4})$/.test(word)
+            )
+                return "type";
+            return word !== "_" && context.visible.includes(word)
+                ? "variable-2"
+                : "variable";
+        }
 
-        electricInput: /^\s*[)\]}]$/,
-        closeBrackets: "()[]{}''\"\"",
-        lineComment: "//",
-        fold: "brace",
-    };
-});
+        if (stream.match(/^@\w*/)) {
+            state.last = "ident";
+            return "builtin";
+        }
+
+        if (
+            stream.match(
+                /^(?:0x[\da-fA-F][\da-fA-F_]*(?:\.[\da-fA-F][\da-fA-F_]*)?(?:[pP][+-]?\d[\d_]*)?|0o[0-7][0-7_]*|0b[01][01_]*|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d[\d_]*)?)(?!\w|\.\d)/,
+            )
+        ) {
+            state.last = "value";
+            return "number";
+        }
+        if (stream.match(/^\d\w*/)) {
+            state.last = "value";
+            return "error";
+        }
+
+        if (
+            state.capture
+                ? stream.eat("|")
+                : /^(?:condition|else|catch|errdefer|=>)$/.test(last) &&
+                  stream.match(
+                      /^\|(?=\s*\*?\s*[a-zA-Z_]\w*\s*(?:,\s*\*?\s*[a-zA-Z_]\w*\s*)*,?\s*\|(?!\|))/,
+                  )
+        ) {
+            state.capture = !state.capture;
+            state.last = "|";
+            return "operator";
+        }
+
+        if (stream.match(/^\.[*?]/)) {
+            state.last = "value";
+            return "operator";
+        }
+        if (
+            stream.match(
+                /^(?:<<\|=|<<=|<<\||<<|>>=|>>|[+\-*][%|]=|[+\-*][%|]|\.\.\.|\.\.|\*\*|\+\+|\|\||->|=>|[=!<>+\-*/%&|^]=|[=!<>+\-*/%&|^~?])/,
+            )
+        ) {
+            state.last = stream.current();
+            return "operator";
+        }
+
+        const ch = stream.next();
+        switch (ch) {
+            case '"':
+            case "'":
+                state.quote = ch;
+                return tokenString(stream, state);
+
+            case "(":
+            case "[":
+            case "{": {
+                let role: Context["role"] = null;
+                if (last === "struct" || last === "container") role = last;
+                else if (ch === "{" && last !== "literalDot") role = "block";
+                else if (ch === "(" && /^(?:fn|functionName)$/.test(last))
+                    role = "params";
+                else if (ch === "(" && /^(?:if|while|for|switch)$/.test(last))
+                    role = "condition";
+                state.context = {
+                    close: ch === "(" ? ")" : ch === "[" ? "]" : "}",
+                    role,
+                    indented: stream.indentation(),
+                    vars: context.visible,
+                    visible: context.visible,
+                    prev:
+                        role === "block"
+                            ? { ...context, visible: context.vars }
+                            : context,
+                };
+                state.last = ch;
+                return null;
+            }
+
+            case ")":
+            case "]":
+            case "}": {
+                let opener = context;
+                while (opener.prev && opener.close !== ch) opener = opener.prev;
+                if (!opener.prev) return null;
+                state.context =
+                    opener.role === "params"
+                        ? { ...opener.prev, visible: opener.vars }
+                        : opener.prev;
+                state.last =
+                    ch === ")" && opener.role && opener.role !== "params"
+                        ? opener.role
+                        : ch;
+                return null;
+            }
+
+            case ".":
+                state.last = /^(?:ident|value|[)\]}])$/.test(last)
+                    ? "memberDot"
+                    : "literalDot";
+                return null;
+
+            case ":":
+                state.last = /^(?:break|continue)$/.test(last)
+                    ? "labelColon"
+                    : ch;
+                return null;
+
+            case ",":
+            case ";":
+                if (!state.capture)
+                    state.context = { ...context, visible: context.vars };
+                state.last = ch;
+                return null;
+
+            default:
+                return "error";
+        }
+    },
+
+    indent({ context, last }, textAfter) {
+        if (
+            context.close &&
+            (textAfter.startsWith(context.close) || textAfter.startsWith(","))
+        )
+            return context.indented;
+        return (
+            context.indented +
+            (config.indentUnit || 4) *
+                ((context.close ? 1 : 0) +
+                    (context.close !== ")" &&
+                    context.close !== "]" &&
+                    !/^[;{},]$/.test(last) &&
+                    !/^(?:[;{)\]}]|else\b)/.test(textAfter)
+                        ? 1
+                        : 0))
+        );
+    },
+
+    electricInput: /^\s*[)\]}]$/,
+    closeBrackets: "()[]{}''\"\"",
+    lineComment: "//",
+    fold: "brace",
+}));
 
 CodeMirror.registerHelper("hintWords", "zig", [
     ...KEYWORDS,
