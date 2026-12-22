@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>CodeMirror Demo</title>
+        <title>CodeMirror Zig Demo</title>
         <link
             rel="stylesheet"
             href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/codemirror.min.css"
@@ -16,50 +16,87 @@
         </style>
     </head>
     <body>
-        <textarea id="code" name="code">// Hello World in Zig with various features
+        <textarea id="code" name="code">
+//! Demo of the Zig features that the mode understands.
 const std = @import("std");
+const Allocator = std.mem.Allocator;
 
-// This is a single-line comment
-pub fn main() !void {
-    // Get stdout for printing
-    const stdout = std.io.getStdOut().writer();
-    
-    // String example
-    const greeting = "Hello, World!";
-    
-    // Number examples
-    const answer: i32 = 42;
-    const pi: f64 = 3.14159;
-    const hex_value = 0xFF;
-    
-    // Print the greeting
-    try stdout.print("{s}\n", .{greeting});
-    
-    // Print numbers
-    try stdout.print("The answer is: {d}\n", .{answer});
-    try stdout.print("Pi is approximately: {d}\n", .{pi});
-    try stdout.print("Hex value: 0x{X}\n", .{hex_value});
-    
-    // Conditional example
-    if (answer == 42) {
-        try stdout.print("That's the answer!\n", .{});
-    } else {
-        try stdout.print("Wrong answer!\n", .{});
+/// A tagged union with a method.
+const Shape = union(enum) {
+    circle: f32,
+    rect: struct { w: f32, h: f32 },
+    none,
+
+    pub fn area(self: Shape) f32 {
+        return switch (self) {
+            .circle =&gt; |r| std.math.pi * r * r,
+            .rect =&gt; |r| r.w * r.h,
+            .none =&gt; 0,
+        };
     }
-    
-    // Loop example
-    var i: usize = 0;
-    while (i < 3) : (i += 1) {
-        try stdout.print("Loop iteration: {d}\n", .{i});
+};
+
+const Flags = packed struct(u8) {
+    visible: bool = true,
+    layer: u7 = 0,
+};
+
+const ParseError = error{ Empty, InvalidDigit };
+
+const usage =
+    \\Usage: demo [options]
+    \\  "quotes" and // slashes are just text here
+;
+
+fn parse(comptime T: type, text: []const u8) ParseError!T {
+    if (text.len == 0) return error.Empty;
+    var result: T = 0;
+    for (text, 0..) |char, i| {
+        _ = i;
+        switch (char) {
+            '0'...'9' =&gt; result = result *| 10 +| @as(T, char - '0'),
+            '_' =&gt; continue,
+            else =&gt; return error.InvalidDigit,
+        }
     }
-    
-    // For loop
-    for (0..5) |num| {
-        try stdout.print("For loop: {d}\n", .{num});
-    }
+    return result;
 }
-        </textarea>
+
+fn firstEven(items: []const u32) ?u32 {
+    return search: for (items) |item| {
+        if (item % 2 == 0) break :search item;
+    } else null;
+}
+
+pub fn main() !void {
+    var gpa: std.heap.GeneralPurposeAllocator(.{}) = .init;
+    defer _ = gpa.deinit();
+    const allocator: Allocator = gpa.allocator();
+
+    const numbers = try allocator.dupe(u32, &amp;.{ 0xFF, 0b1010, 0o17, 1_000 });
+    defer allocator.free(numbers);
+
+    const @"parsed value" = parse(u32, "42") catch |err| {
+        std.debug.print("failed: {s}\n", .{@errorName(err)});
+        return err;
+    };
+
+    const shape: Shape = .{ .rect = .{ .w = 0x1.8p3, .h = 2.5e-1 } };
+    std.debug.print("{d}\t{d}\t{?d}\u{2713}\n", .{
+        shape.area(),
+        @"parsed value",
+        firstEven(numbers),
+    });
+}
+
+test "parse rejects letters" {
+    try std.testing.expectError(error.InvalidDigit, parse(u8, "1x"));
+}
+</textarea
+        >
         <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/codemirror.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/addon/edit/matchbrackets.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/addon/edit/closebrackets.min.js"></script>
         <script src="./index.js"></script>
         <script>
             var editor = CodeMirror.fromTextArea(
@@ -67,6 +104,9 @@ pub fn main() !void {
                 {
                     lineNumbers: true,
                     mode: "zig",
+                    indentUnit: 4,
+                    matchBrackets: true,
+                    autoCloseBrackets: true,
                 }
             );
         </script>
