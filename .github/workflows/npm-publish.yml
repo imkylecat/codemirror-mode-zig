@@ -17,12 +17,13 @@ jobs:
             packages: write
         steps:
             - uses: actions/checkout@v4
+            - uses: oven-sh/setup-bun@v2
+            - run: bun install --frozen-lockfile
+            - run: bun run test
             - uses: actions/setup-node@v4
               with:
                   node-version: 20
                   registry-url: "https://registry.npmjs.org"
-            - run: npm ci
-            - run: npm pack
             - run: npm publish --provenance
               env:
                   NODE_AUTH_TOKEN: ${{secrets.npm_token}}
@@ -34,13 +35,14 @@ jobs:
             packages: write
         steps:
             - uses: actions/checkout@v4
+            - uses: oven-sh/setup-bun@v2
+            - run: bun install --frozen-lockfile
+            - run: bun run test
             - uses: actions/setup-node@v4
               with:
                   node-version: 20
                   always-auth: true
                   registry-url: "https://npm.pkg.github.com"
-            - run: npm ci
-            - run: npm pack
             - run: |
                   npm pkg set name="@imkylecat/codemirror-mode-zig"
                   npm publish --provenance --access public --registry https://npm.pkg.github.com

@@ -55,4 +55,13 @@ These are standard CodeMirror styles, so existing themes work. Each one becomes 
 
 ## Development
 
-Run `npm install`, then `npm test`. Open `index.html` in a browser for a demo.
+This project uses [Bun](https://bun.sh). The source is in `src`, and the published build in `dist` is generated from it.
+
+```sh
+bun install
+bun run test
+bun run build  # Minified CommonJS build in dist
+bun run format # Format with oxfmt
+```
+
+Open `index.html` in a browser for a demo.

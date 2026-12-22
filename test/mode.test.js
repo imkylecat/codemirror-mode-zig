@@ -1,11 +1,11 @@
 "use strict";
 
-const test = require("node:test");
+const { test } = require("bun:test");
 const assert = require("node:assert/strict");
 
 // Also stands in for require("codemirror"), which needs a DOM.
 const CodeMirror = require("codemirror/addon/runmode/runmode.node.js");
-require("../index.js");
+require("../src/index.js");
 
 // Lists tokens as "text:style", leaving out whitespace.
 function tokens(code) {

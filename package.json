@@ -2,17 +2,19 @@
     "name": "codemirror-mode-zig",
     "version": "1.0.15",
     "description": "Zig syntax highlighting and indentation for CodeMirror 5",
-    "main": "index.js",
-    "types": "index.d.ts",
+    "main": "dist/index.js",
+    "types": "src/index.d.ts",
     "keywords": [
         "zig",
         "npm",
         "codemirror"
     ],
     "scripts": {
-        "test": "node --test",
+        "build": "bun build src/index.js --outfile dist/index.js --format=cjs --external codemirror --minify",
+        "test": "bun test",
         "format": "oxfmt",
-        "format:check": "oxfmt --check"
+        "format:check": "oxfmt --check",
+        "prepack": "bun run build"
     },
     "peerDependencies": {
         "codemirror": "^5.0.0"
@@ -32,8 +34,8 @@
     },
     "homepage": "https://github.com/imkylecat/codemirror-mode-zig#readme",
     "files": [
-        "index.js",
-        "index.d.ts",
+        "dist",
+        "src/index.d.ts",
         "README.md",
         "LICENSE"
     ]
