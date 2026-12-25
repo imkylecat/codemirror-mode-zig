@@ -1,1 +1,1 @@
-export {};
+declare module "codemirror-mode-zig";
