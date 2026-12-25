@@ -1,6 +1,6 @@
 {
     "name": "codemirror-mode-zig",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "description": "Zig syntax highlighting and indentation for CodeMirror 5",
     "main": "dist/index.js",
     "types": "index.d.ts",
